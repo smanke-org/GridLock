@@ -92,6 +92,20 @@ private struct PaletteEditor: View {
         (desk.settings[display.key] ?? .suggested(for: display.bounds.cgRect.size)).palette
     }
 
+    /// Each list's rows, as the list measured them. The lists are as tall as the longer one,
+    /// so every layout shows and the pane (not the list) scrolls when there are many.
+    @State private var availableHeight: CGFloat?
+    @State private var paletteHeight: CGFloat?
+
+    /// Before the lists have measured (and when the window is sized), a row-count estimate.
+    private var estimatedAvailable: CGFloat {
+        CGFloat(LayoutFamily.allCases.count + customLayouts.count) * 32 + (customLayouts.isEmpty ? 0 : 46) + 16
+    }
+    private var estimatedPalette: CGFloat { CGFloat(entries.count) * 32 + 16 }
+    private var listHeight: CGFloat {
+        max(availableHeight ?? estimatedAvailable, paletteHeight ?? estimatedPalette, 200) + 16
+    }
+
     private func change(_ edit: (inout [PaletteEntry]) -> Void) {
         desks.store.update(desk: desk.id, display: display.key) { edit(&$0.palette) }
     }
@@ -141,6 +155,7 @@ private struct PaletteEditor: View {
                 }
                 .listStyle(.bordered)
                 .alternatingRowBackgrounds()
+                .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.height }) { availableHeight = $1 }
                 // A palette row dragged back here leaves the palette.
                 .dropDestination(for: String.self) { items, _ in
                     let ids = Set(items.compactMap { DragItem.parse($0) }.filter { $0.kind == "entry" }.map(\.value))
@@ -172,6 +187,7 @@ private struct PaletteEditor: View {
                 }
                 .listStyle(.bordered)
                 .alternatingRowBackgrounds()
+                .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.height }) { paletteHeight = $1 }
                 .overlay {
                     if entries.isEmpty {
                         VStack(spacing: 4) {
@@ -182,7 +198,7 @@ private struct PaletteEditor: View {
                 }
             }
         }
-        .frame(height: 330)
+        .frame(height: listHeight)
     }
 }
 
