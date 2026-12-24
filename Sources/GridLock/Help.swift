@@ -247,6 +247,7 @@ final class HelpWindow: NSObject, NSWindowDelegate {
             window.center()
             self.window = window
         }
+        AppPresence.willShowWindow()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
